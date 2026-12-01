@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Perusahaan;
+use App\Support\Berkas;
 use App\Support\Sistem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,9 @@ class PerusahaanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $perusahaan = Perusahaan::create($this->validasi($request));
+        $data = array_merge($this->validasi($request), Berkas::foto($request, 'foto-perusahaan'));
+
+        $perusahaan = Perusahaan::create($data);
         Sistem::catat('perusahaan.tambah', "Menambah perusahaan {$perusahaan->nama}");
 
         return back()->with('sukses', 'Perusahaan berhasil ditambahkan.');
@@ -33,7 +36,9 @@ class PerusahaanController extends Controller
 
     public function update(Request $request, Perusahaan $perusahaan): RedirectResponse
     {
-        $perusahaan->update($this->validasi($request));
+        $data = array_merge($this->validasi($request), Berkas::foto($request, 'foto-perusahaan', $perusahaan->foto));
+
+        $perusahaan->update($data);
         Sistem::catat('perusahaan.ubah', "Mengubah perusahaan {$perusahaan->nama}");
 
         return back()->with('sukses', 'Data perusahaan diperbarui.');
@@ -46,6 +51,7 @@ class PerusahaanController extends Controller
         }
 
         $nama = $perusahaan->nama;
+        Berkas::hapus($perusahaan->foto);
         $perusahaan->delete();
         Sistem::catat('perusahaan.hapus', "Menghapus perusahaan {$nama}");
 
@@ -61,7 +67,14 @@ class PerusahaanController extends Controller
             'alamat' => ['nullable', 'string', 'max:255'],
             'website' => ['nullable', 'url', 'max:255'],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
+            'foto' => Berkas::aturanFoto(),
+            'hapus_foto' => ['nullable', 'boolean'],
+        ], [
+            'foto.image' => 'Foto harus berupa gambar.',
+            'foto.mimes' => 'Foto harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
+        unset($data['foto'], $data['hapus_foto']);
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;

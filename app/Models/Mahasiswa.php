@@ -9,10 +9,24 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Mahasiswa extends Model
 {
+    /**
+     * Pilihan jenis kelamin mahasiswa.
+     */
+    public const JENIS_KELAMIN = [
+        'Laki-laki',
+        'Perempuan',
+    ];
+
     protected $table = 'mahasiswa';
 
     protected $fillable = [
-        'user_id', 'nim', 'kampus', 'jurusan', 'semester', 'no_hp', 'alamat',
+        'user_id',
+        'nim',
+        'kampus',
+        'jurusan',
+        'semester',
+        'no_hp',
+        'alamat',
     ];
 
     public function user(): BelongsTo
@@ -33,13 +47,17 @@ class Mahasiswa extends Model
     /** Penempatan yang sedang berjalan (maksimal satu). */
     public function penempatanAktif(): HasOne
     {
-        return $this->hasOne(Penempatan::class)->where('status', 'aktif')->latestOfMany();
+        return $this->hasOne(Penempatan::class)
+            ->where('status', 'aktif')
+            ->latestOfMany();
     }
 
     /** Profil dianggap lengkap bila data wajib untuk melamar sudah diisi. */
     public function profilLengkap(): bool
     {
-        return filled($this->nim) && filled($this->kampus)
-            && filled($this->jurusan) && filled($this->no_hp);
+        return filled($this->nim)
+            && filled($this->kampus)
+            && filled($this->jurusan)
+            && filled($this->no_hp);
     }
 }

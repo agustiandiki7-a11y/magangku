@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Mahasiswa;
 use App\Models\User;
 use App\Support\Sistem;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,8 +29,10 @@ class AuthController extends Controller
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        // Boleh login memakai email ATAU username.
-        $kolom = filter_var($data['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        // Login menggunakan email atau username.
+        $kolom = filter_var($data['login'], FILTER_VALIDATE_EMAIL)
+            ? 'email'
+            : 'username';
 
         $berhasil = Auth::attempt([
             $kolom => $data['login'],
@@ -40,10 +43,12 @@ class AuthController extends Controller
         if (! $berhasil) {
             return back()
                 ->withInput($request->only('login'))
-                ->withErrors(['login' => 'Email/username atau password salah, atau akun tidak aktif.']);
+                ->withErrors([
+                    'login' => 'Email/username atau password salah, atau akun tidak aktif.',
+                ]);
         }
 
-        $request->session()->regenerate(); // cegah session fixation
+        $request->session()->regenerate();
         Sistem::catat('auth.login', 'Login ke sistem');
 
         return redirect()->route('dashboard');
@@ -54,17 +59,35 @@ class AuthController extends Controller
         return view('register');
     }
 
-    /** Registrasi hanya untuk mahasiswa. Mentor dan admin dibuat oleh admin. */
+    /** Registrasi hanya untuk mahasiswa. */
     public function register(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'username' => ['required', 'string', 'alpha_dash', 'min:4', 'max:30', 'unique:users,username'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'nim' => ['required', 'string', 'max:30', 'unique:mahasiswa,nim'],
+            'username' => [
+                'required', 'string', 'alpha_dash',
+                'min:4', 'max:30', 'unique:users,username',
+            ],
+            'email' => [
+                'required', 'email', 'max:150', 'unique:users,email',
+            ],
+            'nim' => [
+                'required', 'string', 'max:30', 'unique:mahasiswa,nim',
+            ],
+            'jenis_kelamin' => [
+                'required',
+                Rule::in(Mahasiswa::JENIS_KELAMIN),
+            ],
             'kampus' => ['required', 'string', 'max:150'],
             'jurusan' => ['required', 'string', 'max:100'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => [
+                'required',
+                'confirmed',
+                Password::min(8)->letters()->numbers(),
+            ],
+        ], [
+            'jenis_kelamin.required' => 'Pilih jenis kelamin.',
+            'jenis_kelamin.in' => 'Jenis kelamin hanya boleh Laki-laki atau Perempuan.',
         ]);
 
         $user = DB::transaction(function () use ($data) {
@@ -79,6 +102,7 @@ class AuthController extends Controller
             Mahasiswa::create([
                 'user_id' => $user->id,
                 'nim' => $data['nim'],
+                'jenis_kelamin' => $data['jenis_kelamin'],
                 'kampus' => $data['kampus'],
                 'jurusan' => $data['jurusan'],
             ]);
@@ -88,7 +112,11 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-        Sistem::catat('auth.register', 'Mahasiswa baru mendaftar: ' . $user->name);
+
+        Sistem::catat(
+            'auth.register',
+            'Mahasiswa baru mendaftar: ' . $user->name
+        );
 
         return redirect()->route('mahasiswa.profil')
             ->with('sukses', 'Pendaftaran berhasil. Lengkapi profil Anda agar bisa melamar magang.');

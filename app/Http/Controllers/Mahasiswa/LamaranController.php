@@ -7,11 +7,11 @@ use App\Models\DokumenLamaran;
 use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Models\RiwayatAktivitas;
+use App\Support\Berkas;
 use App\Support\Sistem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class LamaranController extends Controller
 {
@@ -71,34 +71,46 @@ class LamaranController extends Controller
         // PDF saja, maksimal 2 MB (2048 KB) per berkas.
         $request->validate([
             'motivasi' => ['required', 'string', 'min:30', 'max:2000'],
-            'cv' => ['required', 'file', 'mimes:pdf', 'max:2048'],
-            'transkrip' => ['required', 'file', 'mimes:pdf', 'max:2048'],
-            'surat_pengantar' => ['nullable', 'file', 'mimes:pdf', 'max:2048'],
+            'cv' => Berkas::aturanPdf(),
+            'transkrip' => Berkas::aturanPdf(),
+            'surat_pengantar' => Berkas::aturanPdf(false),
         ], [
             'motivasi.min' => 'Motivasi minimal 30 karakter.',
             '*.mimes' => 'Berkas harus berformat PDF.',
+            '*.mimetypes' => 'Isi berkas bukan PDF yang valid.',
             '*.max' => 'Ukuran berkas maksimal 2 MB.',
         ]);
 
-        DB::transaction(function () use ($request, $mahasiswa, $lowongan) {
-            $lamaran = Lamaran::create([
-                'mahasiswa_id' => $mahasiswa->id,
-                'lowongan_id' => $lowongan->id,
-                'motivasi' => $request->input('motivasi'),
-            ]);
+        // Path file yang sudah tersimpan dicatat, supaya bila database gagal file-nya ikut dibersihkan.
+        $tersimpan = [];
+        try {
+            DB::transaction(function () use ($request, $mahasiswa, $lowongan, &$tersimpan) {
+                $lamaran = Lamaran::create([
+                    'mahasiswa_id' => $mahasiswa->id,
+                    'lowongan_id' => $lowongan->id,
+                    'motivasi' => $request->input('motivasi'),
+                ]);
 
-            foreach (array_keys(DokumenLamaran::JENIS) as $jenis) {
-                if ($request->hasFile($jenis)) {
-                    $file = $request->file($jenis);
-                    DokumenLamaran::create([
-                        'lamaran_id' => $lamaran->id,
-                        'jenis' => $jenis,
-                        'path' => $file->store("dokumen-lamaran/{$lamaran->id}", 'local'),
-                        'nama_asli' => $file->getClientOriginalName(),
-                    ]);
+                foreach (array_keys(DokumenLamaran::JENIS) as $jenis) {
+                    if ($request->hasFile($jenis)) {
+                        $file = $request->file($jenis);
+                        $path = Berkas::simpan($file, "dokumen-lamaran/{$lamaran->id}");
+                        $tersimpan[] = $path;
+                        DokumenLamaran::create([
+                            'lamaran_id' => $lamaran->id,
+                            'jenis' => $jenis,
+                            'path' => $path,
+                            'nama_asli' => Berkas::namaAman($file->getClientOriginalName()),
+                        ]);
+                    }
                 }
+            });
+        } catch (\Throwable $e) {
+            foreach ($tersimpan as $path) {
+                Berkas::hapus($path);
             }
-        });
+            throw $e;
+        }
 
         $lowongan->load('perusahaan');
         Sistem::catat('lamaran.ajukan', "Mengajukan lamaran {$lowongan->judul} di {$lowongan->perusahaan->nama}");
@@ -122,7 +134,7 @@ class LamaranController extends Controller
 
         $lamaran->load('dokumen', 'lowongan');
         foreach ($lamaran->dokumen as $dok) {
-            Storage::disk('local')->delete($dok->path);
+            Berkas::hapus($dok->path);
         }
         $judul = $lamaran->lowongan->judul;
         $lamaran->delete(); // dokumen ikut terhapus (cascade)

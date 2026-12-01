@@ -7,6 +7,7 @@ use App\Models\Mahasiswa;
 use App\Models\Mentor;
 use App\Models\Perusahaan;
 use App\Models\User;
+use App\Support\Berkas;
 use App\Support\Sistem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,8 +115,19 @@ class PenggunaController extends Controller
             return back()->with('gagal', 'Pengguna ini sudah punya data penempatan magang. Nonaktifkan saja akunnya.');
         }
 
+        // Kumpulkan semua file milik pengguna ini SEBELUM datanya dihapus (baris dokumen ikut terhapus oleh cascade).
+        $berkas = [$pengguna->foto];
+        if ($pengguna->mahasiswa) {
+            $berkas = array_merge(
+                $berkas,
+                $pengguna->mahasiswa->dokumen()->pluck('path')->all(),
+                \App\Models\DokumenLamaran::whereIn('lamaran_id', $pengguna->mahasiswa->lamaran()->select('id'))->pluck('path')->all()
+            );
+        }
+
         $nama = $pengguna->name;
         $pengguna->delete();
+        array_map([Berkas::class, 'hapus'], $berkas); // file ikut dibersihkan setelah data berhasil dihapus
         Sistem::catat('pengguna.hapus', "Menghapus pengguna {$nama}");
 
         return back()->with('sukses', 'Pengguna dihapus.');
@@ -128,6 +140,7 @@ class PenggunaController extends Controller
             'role' => ['required', Rule::in(['admin', 'mahasiswa', 'mentor'])],
             // Data profil (dipakai sesuai role)
             'nim' => ['nullable', 'string', 'max:30'],
+            'jenis_kelamin' => ['nullable', Rule::in(Mahasiswa::JENIS_KELAMIN)],
             'kampus' => ['nullable', 'string', 'max:150'],
             'jurusan' => ['nullable', 'string', 'max:100'],
             'perusahaan_id' => ['nullable', 'exists:perusahaan,id'],
@@ -145,10 +158,10 @@ class PenggunaController extends Controller
             if ($nim && Mahasiswa::where('nim', $nim)->where('user_id', '!=', $user->id)->exists()) {
                 abort(422, 'NIM sudah dipakai mahasiswa lain.');
             }
-            $profil->fill([
+            $profil->fill(array_merge([
                 'nim' => $nim, 'kampus' => $data['kampus'] ?? null,
                 'jurusan' => $data['jurusan'] ?? null, 'no_hp' => $data['no_hp'] ?? null,
-            ])->save();
+            ], Mahasiswa::dataJenisKelamin($data['jenis_kelamin'] ?? null)))->save();
         }
 
         if ($user->role === 'mentor') {

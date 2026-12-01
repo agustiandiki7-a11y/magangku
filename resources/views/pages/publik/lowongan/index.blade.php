@@ -4,13 +4,10 @@
 
 @section('banner')
     <h1>Lowongan Magang</h1>
-    <p class="text-muted mb-0">Temukan peluang magang terbaik untuk masa depanmu.</p>
+    <p class="text-body-secondary">Temukan peluang magang terbaik untuk masa depanmu.</p>
 
     <form method="GET" action="{{ route('lowongan') }}" class="filter-bar mb-0">
-        <div class="search-field">
-            <i class="bi bi-search"></i>
-            <input type="search" name="q" class="form-control" placeholder="Cari posisi atau perusahaan..." value="{{ request('q') }}">
-        </div>
+        <input type="search" name="q" class="form-control flex-grow-1" placeholder="Cari posisi atau perusahaan..." value="{{ request('q') }}">
         <select name="bidang" class="form-select">
             <option value="">Semua Bidang</option>
             @foreach ($daftarBidang as $b)
@@ -23,7 +20,7 @@
                 <option value="{{ $l }}" @selected(request('lokasi') === $l)>{{ $l }}</option>
             @endforeach
         </select>
-        <button class="btn btn-primary px-4" type="submit">Cari</button>
+        <button class="btn btn-primary" type="submit">Cari</button>
     </form>
 @endsection
 
@@ -31,15 +28,13 @@
 <section class="section">
     <div class="container">
         @if ($daftar->isEmpty())
-            <div class="card"><div class="empty-state"><i class="bi bi-search"></i>Tidak ada lowongan yang cocok dengan pencarianmu.</div></div>
+            <div class="card empty"><i class="bi bi-search"></i>Tidak ada lowongan yang cocok dengan pencarianmu.</div>
         @else
-            <div class="row g-3 g-lg-4">
+            <div class="row g-3">
                 @foreach ($daftar as $l)
-                    <div class="col-md-6 col-lg-4">
-                        <x-kartu-lowongan :lowongan="$l" :lengkap="true" :badge="true">
-                            <a href="{{ route('lowongan.detail', $l) }}" class="btn btn-outline-primary btn-sm">Lihat Detail</a>
-                        </x-kartu-lowongan>
-                    </div>
+                    <div class="col-12 col-md-6 col-lg-4"><x-kartu-lowongan :lowongan="$l" :lengkap="true" :badge="true">
+                        <a href="{{ route('lowongan.detail', $l) }}" class="btn btn-outline-secondary btn-sm">Lihat Detail</a>
+                    </x-kartu-lowongan></div>
                 @endforeach
             </div>
             <x-pagination :paginator="$daftar" />

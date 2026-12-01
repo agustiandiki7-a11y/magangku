@@ -1,6 +1,1 @@
- /*
- * Tailwind sudah dibuang. MagangKu memakai Bootstrap 5.
- * Bootstrap, Bootstrap Icons, dan Chart.js dimuat dari CDN di layout Blade,
- * dan gaya khas MagangKu ada di public/assets/css/magangku.css.
- * File ini sengaja dibiarkan kosong supaya @vite lama (kalau masih ada) tidak error.
- */
+/* Tidak dipakai. CSS MagangKu ada di public/assets/css/app.css */

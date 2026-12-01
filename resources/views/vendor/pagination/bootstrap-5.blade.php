@@ -1,26 +1,22 @@
 {{--
-    Tampilan pagination MagangKu (Bootstrap 5, bahasa Indonesia).
-
-    File ini SENGAJA memakai nama "bootstrap-5" supaya menimpa view bawaan Laravel dengan nama sama.
-    Jadi semua pemanggilan {{ $daftar->links('pagination::bootstrap-5') }} di project otomatis
-    memakai tampilan ini. Gaya tambahan ada di public/assets/css/magangku.css bagian "Pagination".
+    Tampilan pagination MagangKu memakai komponen pagination Bootstrap 5.
+    Nama "bootstrap-5" menimpa view bawaan Laravel, jadi semua {{ $daftar->links('pagination::bootstrap-5') }}
+    (lewat <x-pagination />) otomatis memakai tampilan ini, dengan teks bahasa Indonesia.
 --}}
 @if ($paginator->hasPages())
-    <nav class="pager" role="navigation" aria-label="Navigasi halaman">
-        <p class="pager-info">
+    <nav class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3" aria-label="Navigasi halaman">
+        <p class="small text-body-secondary mb-0">
             Menampilkan <b>{{ $paginator->firstItem() }}</b>–<b>{{ $paginator->lastItem() }}</b>
             dari <b>{{ $paginator->total() }}</b> data
         </p>
 
-        <ul class="pagination">
-            {{-- Sebelumnya --}}
+        <ul class="pagination pagination-sm mb-0">
             @if ($paginator->onFirstPage())
                 <li class="page-item disabled" aria-disabled="true"><span class="page-link" aria-hidden="true">&lsaquo;</span></li>
             @else
-                <li class="page-item"><a class="page-link" href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Halaman sebelumnya">&lsaquo;</a></li>
+                <li class="page-item"><a class="page-link" href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Sebelumnya">&lsaquo;</a></li>
             @endif
 
-            {{-- Nomor halaman --}}
             @foreach ($elements as $element)
                 @if (is_string($element))
                     <li class="page-item disabled" aria-disabled="true"><span class="page-link">{{ $element }}</span></li>
@@ -31,15 +27,14 @@
                         @if ($page == $paginator->currentPage())
                             <li class="page-item active" aria-current="page"><span class="page-link">{{ $page }}</span></li>
                         @else
-                            <li class="page-item"><a class="page-link" href="{{ $url }}" aria-label="Ke halaman {{ $page }}">{{ $page }}</a></li>
+                            <li class="page-item"><a class="page-link" href="{{ $url }}">{{ $page }}</a></li>
                         @endif
                     @endforeach
                 @endif
             @endforeach
 
-            {{-- Berikutnya --}}
             @if ($paginator->hasMorePages())
-                <li class="page-item"><a class="page-link" href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Halaman berikutnya">&rsaquo;</a></li>
+                <li class="page-item"><a class="page-link" href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Berikutnya">&rsaquo;</a></li>
             @else
                 <li class="page-item disabled" aria-disabled="true"><span class="page-link" aria-hidden="true">&rsaquo;</span></li>
             @endif

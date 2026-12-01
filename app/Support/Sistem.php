@@ -2,19 +2,22 @@
 
 namespace App\Support;
 
-use App\Models\Notifikasi;
 use App\Models\RiwayatAktivitas;
+use App\Models\Notifikasi;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Request;
 
 class Sistem
 {
-    public static function catat(string $aksi, string $deskripsi): void
-    {
+    public static function catat(
+        string $aksi,
+        string $deskripsi
+    ): void {
         RiwayatAktivitas::create([
             'user_id' => Auth::id(),
             'aksi' => $aksi,
             'deskripsi' => $deskripsi,
-            'ip' => request()->ip(),
+            'ip' => Request::ip(),
         ]);
     }
 
@@ -22,13 +25,13 @@ class Sistem
         int $userId,
         string $judul,
         string $pesan,
-        ?string $tautan = null
+        string $url
     ): void {
         Notifikasi::create([
             'user_id' => $userId,
             'judul' => $judul,
             'pesan' => $pesan,
-            'tautan' => $tautan,
+            'url' => $url,
         ]);
     }
 }
